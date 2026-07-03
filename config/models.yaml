@@ -1,0 +1,19 @@
+# Models to benchmark. All are tool-calling-capable and chosen around the
+# 6 GB VRAM budget of an RTX 4050 laptop GPU.
+#
+# `num_ctx` (optional, per model) overrides defaults.num_ctx. Cap it to keep a
+# bigger model resident on the GPU for a fairer comparison.
+
+defaults:
+  num_ctx: 4096
+  temperature: 0.0
+  repeats: 3
+
+models:
+  - name: gemma2:2b        # tiny/fast floor
+  - name: llama3.2:3b      # comfortable fit, strong small baseline
+  - name: phi3.5           # 3.8B, efficient
+  - name: mistral:7b       # common 7B reference
+  - name: qwen2.5:7b       # strong tool-calling; tight Q4 fit
+  - name: llama3.1:8b      # expected to partially offload — shows the 6 GB cliff
+    num_ctx: 4096

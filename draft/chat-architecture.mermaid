@@ -1,0 +1,66 @@
+flowchart TD
+
+%% Top Guidelines
+subgraph Guidelines
+    G1[Global and specific purposes]
+    G2[What do I have access to?]
+    G3[Infringement clauses]
+    G4[Terms dictionary]
+end
+
+%% Command Palette
+subgraph Command Palette
+    C1[Define RoI]
+    C2[Create scenario]
+    C3[Alter scenario]
+    C4[Run LCP]
+    C5[Alter engineering parameters]
+end
+
+%% Scope Check
+PR([User Prompt])
+S1{Is it within the tool scope?}
+OOS([Out of scope])
+Q1{Question and/or Command}
+
+PR --> S1
+S1 -- No --> OOS
+S1 -- Yes --> Q1
+
+%% Question vs Command
+Q1 -- Command --> F1
+Q1 -- Question --> R1{Can I answer now?}
+
+%% Command
+O((Orchestrator))
+D1{Does it violate any guideline?}
+P1([Prohibited])
+F1[Formulate action]
+
+F1 --> D1
+D1 -- Yes --> P1
+D1 -- No --> O
+
+%% Can respond?
+R1 -- Yes --> F2[Formulate response]
+R1 -- No --> DB1{Does this info exist in the database?}
+
+%% DB existence
+DB1 -- No --> INF([Insufficient information])
+DB1 -- Yes --> N1[What do I need?]
+
+%% Retrieval
+N1 --> RAG((RAG))
+N1 --> DBQ((DB querier))
+
+RAG --> CF[Consolidate findings]
+DBQ --> CF
+
+CF --> F2
+
+%% Final validation
+F2 --> D2{Does it violate any guideline?}
+D2 -- Yes --> P2([Prohibited])
+D2 -- No --> RESP[Respond]
+style D2 fill:#facc15
+style D1 fill:#facc15

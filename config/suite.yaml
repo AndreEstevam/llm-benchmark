@@ -1,0 +1,83 @@
+# Prompt suite grouped by "regime" — each probes a different latency behavior.
+# These are SCAFFOLD prompts with realistic shape; replace the text with real
+# GIS chatbot content once you have it.
+
+prompts:
+  # --- latency_floor: best-case TTFT + round-trip (tiny in, tiny out) ---
+  - id: floor_ping
+    regime: latency_floor
+    system: "You are a terse assistant."
+    user: "Reply with a single word: ready."
+    max_tokens: 8
+
+  # --- sustained_gen: steady-state generation throughput (long output) ---
+  - id: gen_explain
+    regime: sustained_gen
+    system: "You are a helpful assistant."
+    user: "Explain what a coordinate reference system is, in about 400 words."
+    max_tokens: 512
+
+  # --- heavy_system: large system prompt paid on EVERY real turn ---
+  # Mimics the Guidelines + Terms dictionary + Command Palette from the draft
+  # architecture. Measures prompt-eval cost of a big, fixed preamble.
+  - id: heavy_scope_check
+    regime: heavy_system
+    system: |
+      You are the assistant for a GIS platform. Follow these guidelines strictly.
+
+      PURPOSE
+      - Help users navigate the platform, analyse data, and trigger routines.
+      - Stay within the platform's scope; refuse unrelated requests.
+
+      WHAT YOU CAN ACCESS
+      - Project layers, scenarios, regions of interest (RoI), and the analysis DB.
+      - A command palette (see COMMANDS). You never invent commands.
+
+      COMMANDS (the only actions you may orchestrate)
+      - define_roi(geometry): define a region of interest.
+      - create_scenario(name, params): create a new scenario.
+      - alter_scenario(id, changes): modify an existing scenario.
+      - run_lcp(scenario_id): run the Least-Cost-Path routine.
+      - alter_engineering_parameters(scenario_id, params): tune parameters.
+
+      TERMS DICTIONARY
+      - RoI: Region of Interest, a bounded geometry the user analyses.
+      - LCP: Least-Cost-Path, a routing routine over a cost surface.
+      - Scenario: a named configuration of layers and parameters.
+
+      INFRINGEMENT / GUARDRAILS
+      - Never fabricate data not present in the database.
+      - Never run a command that violates a stated guideline.
+      - If information is insufficient, say so instead of guessing.
+
+      OUTPUT
+      - For questions: answer concisely.
+      - For commands: state which command you would call and with what arguments.
+    user: "I want to compute the cheapest route across the northern RoI for scenario 'alpha'. What would you do?"
+    max_tokens: 256
+
+  # --- long_context: fill the window; measures prompt-eval speed and whether
+  #     the model offloads to CPU as context grows. Replace with a real doc. ---
+  - id: long_doc_qa
+    regime: long_context
+    system: "You answer questions using only the provided document."
+    user: |
+      DOCUMENT:
+      Section 1. The platform ingests raster and vector layers. Raster layers
+      represent continuous surfaces such as elevation, slope, and cost. Vector
+      layers represent discrete features such as roads, parcels, and points of
+      interest. Section 2. A scenario bundles a selection of layers with a set of
+      engineering parameters. Parameters include the maximum allowable slope, the
+      cost multiplier for water crossings, and the buffer distance around
+      protected areas. Section 3. The Least-Cost-Path routine computes an optimal
+      route between two endpoints over a cost surface derived from the active
+      layers. It respects the engineering parameters defined in the scenario.
+      Section 4. Regions of interest constrain analyses to a bounded geometry.
+      Only features intersecting the region are considered. Section 5. Results are
+      cached per scenario and invalidated whenever a layer or parameter changes.
+      (Repeat and extend this document with real content to reach several thousand
+      tokens for a meaningful long-context test.)
+
+      QUESTION: According to Section 3, what does the Least-Cost-Path routine
+      respect when computing a route?
+    max_tokens: 128

@@ -1,0 +1,10 @@
+.git
+.gitignore
+draft
+results
+**/__pycache__
+*.pyc
+*.egg-info
+.venv
+.mypy_cache
+.pytest_cache
