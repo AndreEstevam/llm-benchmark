@@ -104,3 +104,19 @@ def list_model_names(client: Client) -> list[str]:
     for m in models:
         names.append(get(m, "model") or get(m, "name"))
     return [n for n in names if n]
+
+
+def ensure_model(client: Client, model: str, console: Any | None = None) -> None:
+    """Pull `model` into Ollama if it isn't already installed.
+
+    Ollama matches exact tags, so `gemma2:2b` and `gemma2` are distinct. This
+    checks the installed set and pulls (blocking) only when missing.
+    """
+    installed = set(list_model_names(client))
+    if model in installed:
+        return
+    if console is not None:
+        console.print(f"[yellow]pulling[/] {model} (not installed)…")
+    client.pull(model)
+    if console is not None:
+        console.print(f"[green]pulled[/] {model}")

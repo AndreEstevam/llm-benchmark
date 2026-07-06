@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .client import ChatResult, chat, get_client
+from .client import ChatResult, chat, ensure_model, get_client
 from .config import ModelSpec, ModelsConfig, PromptSpec, Suite
 from .gpu import VramSampler, model_placement
 from .metrics import RunMetrics
@@ -47,12 +47,14 @@ def run_suite(
     *,
     model_filter: list[str] | None = None,
     repeats: int | None = None,
+    auto_pull: bool = True,
     console: Any | None = None,
 ) -> list[RunMetrics]:
     """Run every prompt against every (filtered) model.
 
     Each (model, prompt) pair does one *cold* run first (captures model-load
     cost) followed by `repeats` warm runs used for steady-state aggregates.
+    Missing models are pulled automatically unless `auto_pull` is False.
     """
     client = get_client()
     results: list[RunMetrics] = []
@@ -69,6 +71,8 @@ def run_suite(
     temp = models_cfg.defaults.temperature
 
     for spec in targets:
+        if auto_pull:
+            ensure_model(client, spec.name, console=console)
         num_ctx = models_cfg.ctx_for(spec)
         for prompt in suite.prompts:
             if console:

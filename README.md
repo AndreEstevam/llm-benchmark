@@ -38,21 +38,22 @@ docker run --rm --gpus all ubuntu nvidia-smi   # should list the RTX 4050
 # 1. Build + start Ollama and the bench container
 docker compose up -d --build
 
-# 2. Pull a model into the persistent volume
-docker compose exec ollama ollama pull llama3.2:3b
-
-# 3. Confirm the bench container can reach Ollama
+# 2. Confirm the bench container can reach Ollama
 docker compose run --rm bench llmbench list-models
 
-# 4. Benchmark a single model
+# 3. Benchmark a single model (missing models are pulled automatically)
 docker compose run --rm bench llmbench run --models llama3.2:3b --repeats 2
 
-# 5. Full suite (all models in config/models.yaml)
+# 4. Full suite (all models in config/models.yaml)
 docker compose run --rm bench llmbench run
 ```
 
 Outputs appear in `./results/` on the host. Open the **playground** at
 <http://localhost:8501> (the running `bench` container).
+
+> `llmbench run` auto-pulls any model in the config that Ollama doesn't have yet.
+> To pre-pull everything up front use `docker compose run --rm bench llmbench pull`,
+> or disable auto-pull with `--no-pull`.
 
 ## The 6 GB cliff
 
