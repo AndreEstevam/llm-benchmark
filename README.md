@@ -62,18 +62,39 @@ fully fit in 6 GB. After running it, check the `gpu_split` column in
 `results/report.md`: partial CPU offload shows up there and as a sharp drop in
 `gen_tok_s`. That is exactly the feasibility signal that matters.
 
+## Test regimes
+
+Each model is exercised under four **regimes** — prompt shapes chosen to isolate a
+different performance characteristic rather than to score answer quality. They map
+directly to how the real GIS chatbot will load the model. Runs are grouped by
+regime in `results/report.md`, so you can see, e.g., a model that streams fast on a
+tiny prompt but collapses once a big system prompt is attached.
+
+| Regime | Prompt shape | What it stresses | Watch |
+| --- | --- | --- | --- |
+| `latency_floor` | Tiny system + tiny question, ~8-token answer | Best-case round-trip with almost no compute | `ttft_ms` — the floor below which nothing gets faster |
+| `sustained_gen` | Short prompt, ~400–500 tokens out | Steady-state decoding once generation is rolling | `gen_tok_s` — the headline throughput number |
+| `heavy_system` | Large fixed system prompt (Guidelines + Terms + Command Palette) + short question | Prompt-eval cost of the big preamble your bot pays on **every** turn | `prompt_eval_tok_s`, `prompt_tokens`, and TTFT inflation vs `latency_floor` |
+| `long_context` | Long pasted document + a question near the end | Filling the context window; whether the model spills to CPU as context grows | `prompt_eval_tok_s`, `gpu_split`, `context_used` vs `num_ctx` |
+
+Why these four: the chatbot's turns are a mix of quick lookups (`latency_floor`),
+longer explanatory answers (`sustained_gen`), a constant guardrail/command preamble
+on every request (`heavy_system`), and retrieval-augmented turns that stuff a
+document into the window (`long_context`). A model can be viable in one regime and
+infeasible in another — the `heavy_system` and `long_context` regimes are where the
+6 GB GPU tends to bite first.
+
+Regimes are defined in `config/suite.yaml`; add or edit prompts there and tag each
+with a `regime`. The shipped prompts are **scaffold placeholders** — swap in real
+GIS chatbot content (especially a genuinely long document for `long_context`) for
+representative numbers.
+
 ## Configuration
 
 - `config/models.yaml` — which models to test; optional per-model `num_ctx`.
-- `config/suite.yaml` — prompts grouped by **regime**:
-  - `latency_floor` — tiny in/out (best-case TTFT).
-  - `sustained_gen` — long output (steady tokens/s).
-  - `heavy_system` — big system prompt mirroring your Guidelines + Command
-    Palette; measures the prompt-eval cost paid on *every* real turn.
-  - `long_context` — long document + question (context-fill behaviour).
-
-The suite prompts are **scaffold placeholders** — replace them with real GIS
-chatbot content for representative numbers.
+- `config/suite.yaml` — the prompt suite, grouped by **regime** (see
+  [Test regimes](#test-regimes) above). Each prompt has an `id`, a `regime`, an
+  optional `system` prompt, the `user` message, and an optional `max_tokens`.
 
 ## Project layout
 
